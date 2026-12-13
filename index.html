@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2027 Planner</title>
+<meta name="description" content="A 2027 planner app with a vision board opening, a home page with today's highlight, to-dos, photos and trackers, tomorrow's to-dos, yearly spend tracker, bingo, bucket list, challenges, favorite memories, and month pages. Data syncs to your own Google Drive.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--paper:#f3f4f1;--card:#ffffff;--ink:#1d2433;--mut:#657082;--acc:#d35a33;--ok:#2d7a78;--line:#dde1e4;--soft:#e9ebe6;--disp:"Fraunces",Georgia,"Times New Roman",serif;--body:"Instrument Sans",-apple-system,system-ui,"Segoe UI",sans-serif;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#131820;--card:#1b212b;--ink:#e9edf3;--mut:#98a2b3;--acc:#f08a62;--ok:#4fb3ad;--line:#2b3340;--soft:#252c38;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#131820;--card:#1b212b;--ink:#e9edf3;--mut:#98a2b3;--acc:#f08a62;--ok:#4fb3ad;--line:#2b3340;--soft:#252c38;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--body);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));overscroll-behavior-y:none}
+main{max-width:560px;margin:0 auto;padding:0 16px 28px}
+main.enter{animation:rise .32s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){main.enter{animation:none}}
+h2{font:600 30px/1.1 var(--disp);margin:6px 0 4px;letter-spacing:-.01em}
+h3{font:600 20px/1.2 var(--disp);margin:26px 0 8px}
+.mut{color:var(--mut);font-size:15px;margin:4px 0 14px}
+.empty{color:var(--mut);font-size:15px;margin:4px 0 10px}
+.lbl{display:block;color:var(--mut);font-size:13px;margin:12px 0 4px}
+.bar{position:sticky;top:0;z-index:5;background:var(--paper);display:flex;justify-content:space-between;align-items:center;min-height:52px}
+.back{background:none;color:var(--acc);font-size:17px;font-weight:600;min-height:48px;padding:0 4px}
+.sv{color:var(--mut);font-size:13px;display:flex;align-items:center;gap:6px}
+.sv::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.rc{background:var(--soft);color:var(--ink);font-size:13px;min-height:36px;padding:6px 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+input,textarea,select{font:16px var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;min-height:44px}
+textarea{width:100%;min-height:96px;resize:vertical;line-height:1.5}
+input[type=checkbox]{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--ok);padding:0;margin:0}
+button{font:600 15px var(--body);border:0;border-radius:10px;background:var(--acc);color:#fff;padding:10px 16px;min-height:44px;min-width:44px;cursor:pointer;transition:transform .12s ease,opacity .12s ease}
+button:active{transform:scale(.96);opacity:.85}
+button:disabled{opacity:.3}
+.big{width:100%;min-height:52px;font-size:16px;margin-top:10px}
+.ghost{background:var(--soft);color:var(--ink)}
+.x{background:none;color:var(--mut);padding:0;min-width:40px;font-size:16px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.plus:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.done{text-decoration:line-through;color:var(--mut)}
+.amt{width:104px;flex:none}
+.tot{text-align:right;margin:12px 0 0;font-size:16px}
+.tot b{font:600 20px var(--disp)}
+.plus{width:44px;height:44px;border-radius:50%;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center;font:300 32px/1 var(--body);cursor:pointer;flex:none;position:relative;transition:transform .12s ease}
+.plus:active{transform:scale(.92)}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.media{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.media:empty{display:none}
+.mw{position:relative}
+.mw img,.mw video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;background:var(--soft)}
+.mw .x{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);color:#fff;border-radius:10px;min-width:32px;min-height:32px;font-size:13px}
+main.splash{max-width:none;padding:0;min-height:100vh;min-height:100dvh;position:relative;animation:fade .9s ease both}
+@keyframes fade{from{opacity:0}}
+.vb{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.tap{position:fixed;bottom:calc(36px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#fff;font-size:13px;margin:0;z-index:1;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.hero{padding:22px 0 0}
+.hero .gr{color:var(--acc);font-size:14px;font-weight:600}
+.hero h1{font:600 30px/1.1 var(--disp);margin:2px 0 0}
+.hero p{color:var(--mut);margin:4px 0 0;font-size:14px}
+.icons{display:flex;gap:6px;overflow-x:auto;margin:18px -16px 0;padding:0 16px 4px;scrollbar-width:none}
+.icons::-webkit-scrollbar{display:none}
+.ic{background:none;border:0;color:var(--ink);padding:0;min-height:0;min-width:0;flex:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:6px;font:500 11px var(--body)}
+.ib{width:52px;height:52px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.ib svg{width:24px;height:24px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic:active .ib{opacity:.7}
+.today{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+.today h2{margin:2px 0 4px;font-size:26px}
+.tl{color:var(--acc);font-size:13px;font-weight:600;margin:0}
+.tlist{background:var(--paper);border-radius:12px;padding:0 12px;margin-top:6px}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;border-bottom:1px solid var(--line)}
+.trow:last-child{border-bottom:0}
+.tick{width:44px;height:44px;min-width:44px;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0;font-size:20px}
+.tick.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.tnum{width:96px;text-align:center}
+.mini{background:var(--soft);color:var(--ink);min-height:40px}
+.link{background:none;color:var(--acc);padding:10px 0;min-height:44px;margin-top:6px;font-weight:600}
+.months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;color:var(--ink);min-height:82px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;font-weight:500}
+.mo b{font:600 18px var(--disp)}
+.mo span{font-size:12px;color:var(--mut);font-weight:400}
+.bingo{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px;display:flex;flex-direction:column;gap:5px;transition:background .2s}
+.cell textarea{min-height:70px;font-size:13px;line-height:1.3;padding:5px;background:transparent;border-color:transparent;resize:none}
+.cell button{background:var(--soft);color:var(--ink);width:100%;min-height:32px;padding:0;font-size:14px}
+.cell.done{background:var(--ok);border-color:var(--ok)}
+.cell.done textarea{color:#fff}
+.cell.done button{background:#fff;color:var(--ok)}
+.grid26{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.ab{display:flex;gap:8px;align-items:center}
+.ab b{width:22px;color:var(--acc);font:600 20px var(--disp);text-align:center}
+.ab input{flex:1;min-width:0}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.arr{background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:24px;min-width:48px;min-height:48px;padding:0;font-weight:400}
+.arr:disabled{opacity:.3}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;margin-top:10px}
+.cal b{color:var(--mut);font-weight:500;font-size:13px;padding:2px 0}
+.dd{background:var(--card);color:var(--ink);border:1px solid var(--line);min-height:50px;padding:0;border-radius:10px;position:relative;font-size:16px;font-weight:500}
+.dd.has::after{content:"";position:absolute;bottom:6px;left:50%;margin-left:-3px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.dd.ph{overflow:hidden;padding:0}
+.dd.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.dd.ph::after{display:none}
+.dd .dnum{position:relative}
+.dd.ph .dnum{position:absolute;left:3px;right:3px;bottom:3px;font-size:12px;font-weight:600;color:#fff;background:rgba(0,0,0,.5);border-radius:6px;line-height:1.5;padding:0 2px}
+.dr{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow:hidden}
+.dr summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 14px;cursor:pointer}
+.dr summary::-webkit-details-marker{display:none}
+.dr summary::after{content:"›";margin-left:auto;color:var(--mut);font-size:22px;flex:none;transition:transform .2s ease}
+.dr[open] summary::after{transform:rotate(90deg)}
+.dn{font:600 22px var(--disp);min-width:26px}
+.dw{color:var(--mut);font-size:13px;min-width:30px}
+.dsum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;color:var(--ink)}
+.dsum.none{color:var(--mut)}
+.dcount{color:var(--mut);font-size:12px;flex:none}
+.dbody{padding:4px 14px 14px;border-top:1px solid var(--line)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dc{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:2px 0;font-size:18px;min-height:54px;border-radius:10px;font-weight:500}
+.dc.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.dc small{font-size:11px;color:var(--mut);font-weight:400}
+.dc.on small{color:#fff}
+.dc input{width:100%;min-height:0;padding:2px;text-align:center;font-size:15px;border:0;background:transparent}
+.ysum{display:flex;justify-content:space-between;align-items:center}
+.ysum b{font:600 26px var(--disp)}
+.srow{display:flex;align-items:center;gap:10px;width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;min-height:56px;padding:10px 14px;margin:8px 0;font-weight:500}
+.sm{width:40px;text-align:left;flex:none}
+.sbar{flex:1;height:10px;background:var(--soft);border-radius:6px;overflow:hidden}
+.sbar span{display:block;height:100%;background:var(--acc);border-radius:6px}
+.sv2{min-width:76px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:12px 14px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;font-size:15px;z-index:10}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" role="status"></div>
+<script>
+/* ===== SETUP: paste your Google Client ID between the quotes ===== */
+const CLIENT_ID='PASTE_YOUR_CLIENT_ID_HERE';
+const VB='vision-board-2027.jpeg';
+/* ================================================================= */
+const SCOPE='https://www.googleapis.com/auth/drive.appdata';
+const G='https://www.googleapis.com';
+const $=s=>document.querySelector(s);
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DN=['S','M','T','W','T','F','S'];
+const GEN=['Action','Comedy','Horror','Romance','Sci-Fi','Thriller','Animation','Documentary','Drama','Mystery','Fantasy','Biography'];
+const MOOD=['','😀','🙂','😐','😞','😡'];
+const pad=n=>String(n).padStart(2,'0');
+const dk=(m,d)=>`2027-${pad(m)}-${pad(d)}`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICN={bingo:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',bucket:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L8 5M3.5 12l1.5 1.5L8 11M3.5 18l1.5 1.5L8 17"/>',alpha:'<path d="M3 19l4.5-13L12 19M4.8 14h5.4"/><path d="M16 8h5M16 12h5M16 16h3"/>',film:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',pulse:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
+const pages=[['tmr','Tomorrow to-do','moon','Tomorrow'],['months','Months','cal','Month'],['spend','Spend tracker','wallet','Spend'],['bingo','Year bingo','bingo','Bingo'],['bucket','Bucket list','bucket','Bucket'],['alpha','Alphabet challenge','alpha','Alphabet'],['genres','Movie genres','film','Movies'],['mem','Favorite memories','heart','Memories'],['trk','Trackers & keep','pulse','Trackers']];
+
+/* ---------- data ---------- */
+const fresh=()=>({bingo:Array.from({length:25},()=>({t:'',d:false})),bucket:[],alpha:{},genres:GEN.map(n=>({n,t:'',d:false})),memories:{},months:{},days:{},tmr:{},updated:0,trackers:[
+ {id:'mood',name:'Mood',kind:'mood',data:{}},
+ {id:'period',name:'Period',kind:'check',data:{}},
+ {id:'workout',name:'Workout',kind:'check',data:{}},
+ {id:'nosugar',name:'No sugar',kind:'check',data:{}},
+ {id:'journal',name:'Journaling',kind:'check',data:{}},
+ {id:'tmrw',name:"Tomorrow's to-do ready",kind:'check',data:{}},
+ {id:'water',name:'Water (glasses)',kind:'num',data:{}},
+ {id:'steps',name:'Steps',kind:'num',data:{}}]});
+let S=fresh();
+try{const saved=JSON.parse(localStorage.getItem('planner2027'));if(saved)S=Object.assign(fresh(),saved)}catch(e){}
+let mode=localStorage.getItem('pl_mode')||'';          /* '' (not chosen) | 'drive' | 'local' */
+let fileId=localStorage.getItem('pl_fid')||null;
+let token=null,tokenClient=null,needAuth=false,st=mode==='drive'?'Connecting…':'Saved on this phone',pq=null;
+const mediaCache=new Map();
+
+function setSt(x){st=x;const el=$('#st');if(el)el.textContent=x}
+function save(){S.updated=Date.now();try{localStorage.setItem('planner2027',JSON.stringify(S))}catch(e){toast('This phone is out of space.')}queuePush()}
+function queuePush(){if(mode!=='drive')return;clearTimeout(pq);pq=setTimeout(pushNow,1500)}
+
+/* ---------- Google Drive ---------- */
+async function gf(url,opt={}){const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+token,...(opt.headers||{})}});if(r.status===401){token=null;throw new Error('auth')}if(!r.ok)throw new Error('http '+r.status);return r}
+async function findFile(name){const q=encodeURIComponent(`name='${name}' and trashed=false`);const r=await gf(`${G}/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`);const j=await r.json();return j.files&&j.files[0]?j.files[0].id:null}
+async function createFile(name,mime,blob){const b='pl'+Date.now()+Math.random().toString(36).slice(2,6);const meta=JSON.stringify({name,parents:['appDataFolder']});
+ const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`,blob,`\r\n--${b}--`]);
+ const r=await gf(`${G}/upload/drive/v3/files?uploadType=multipart&fields=id`,{method:'POST',headers:{'Content-Type':`multipart/related; boundary=${b}`},body});return (await r.json()).id}
+async function updateFile(id,mime,blob){await gf(`${G}/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':mime},body:blob})}
+async function readFile(id){const r=await gf(`${G}/drive/v3/files/${id}?alt=media`);return r.blob()}
+function connect(silent){if(!tokenClient){toast('Google sign-in is still loading. Try again in a moment.');return}needAuth=false;setSt('Connecting…');tokenClient.requestAccessToken({prompt:silent?'none':''})}
+function initAuth(){
+ if(!(window.google&&google.accounts&&google.accounts.oauth2)){setTimeout(initAuth,300);return}
+ if(CLIENT_ID.startsWith('PASTE')){return}
+ tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
+  callback:r=>{if(r.error){needAuth=true;render();return}token=r.access_token;needAuth=false;onConnected()},
+  error_callback:()=>{needAuth=true;setSt('Saved on this phone');render()}});
+ if(mode==='drive')connect(true);
+}
+async function onConnected(){mode='drive';localStorage.setItem('pl_mode','drive');if(view==='signin')view='home';await pullNow();render()}
+async function pullNow(){if(!token)return;try{
+  if(!fileId){fileId=await findFile('planner.json');if(fileId)localStorage.setItem('pl_fid',fileId)}
+  if(!fileId){await pushNow();return}
+  const j=JSON.parse(await (await readFile(fileId)).text());
+  if((j.updated||0)>(S.updated||0)){S=Object.assign(fresh(),j);localStorage.setItem('planner2027',JSON.stringify(S));render()}
+  else if((S.updated||0)>(j.updated||0))queuePush();
+  setSt('Synced to Google Drive');
+ }catch(e){if(e.message==='auth'){needAuth=true;render()}else setSt('Saved on this phone')}}
+async function pushNow(){if(!token||mode!=='drive')return;setSt('Syncing…');try{
+  const blob=new Blob([JSON.stringify(S)],{type:'application/json'});
+  if(!fileId){fileId=await createFile('planner.json','application/json',blob);localStorage.setItem('pl_fid',fileId)}
+  else await updateFile(fileId,'application/json',blob);
+  setSt('Synced to Google Drive');
+ }catch(e){if(e.message==='auth'){needAuth=true;render()}else setSt('Saved on this phone')}}
+async function srcFor(id){if(mediaCache.has(id))return mediaCache.get(id);const u=URL.createObjectURL(await readFile(id));mediaCache.set(id,u);return u}
+function hydrate(){if(!token)return;document.querySelectorAll('[data-ref]').forEach(async el=>{if(el.dataset.done)return;el.dataset.done='1';try{el.src=await srcFor(el.dataset.ref)}catch(e){el.dataset.done=''}})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='drive'){if(token)pullNow();else connect(true)}});
+window.addEventListener('load',initAuth);
+
+/* ---------- helpers ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
+const buzz=()=>{if(navigator.vibrate)navigator.vibrate(8)};
+function today(){const n=new Date();const m=n.getMonth()+1,d=n.getDate();return {m,d,k:dk(m,d),lbl:'Today · 2027'}}
+let tm=today().m,view='home',A=null,B=null,focusId=null,splash=true,anim=false;
+const openDays=new Set();
+const dayObj=k=>{const x=S.days[k]||(S.days[k]={hl:'',todo:[],media:[]});if(!x.media)x.media=[];if(!x.todo)x.todo=[];return x};
+const tmrArr=k=>S.tmr[k]||(S.tmr[k]=[]);
+const L=p=>{const a=p.split('|');
+ if(a[0]==='bucket')return S.bucket;
+ if(a[0]==='m'){const M=S.months[a[1]]||(S.months[a[1]]={spend:[],todo:[]});return M.todo}
+ if(a[0]==='tmr')return tmrArr(a[1]);
+ return dayObj(a[1]).todo};
+const tg=(p,i)=>{const x=L(p)[i];x.d=!x.d;buzz();save();render()};
+const tx=(p,i,v)=>{L(p)[i].t=v;save()};
+const dl=(p,i)=>{L(p).splice(i,1);save();render()};
+const ad=(p,inp)=>{const v=$('#'+inp).value.trim();if(!v)return;L(p).push({t:v,d:false});save();focusId=inp;render()};
+function listH(p){const id='in'+p.replace('|','_');const arr=L(p);
+ return (arr.length?'':'<p class="empty">Nothing yet. Type below and tap Add.</p>')+arr.map((x,i)=>`<div class="row"><input type="checkbox" ${x.d?'checked':''} aria-label="Done" onchange="tg('${p}',${i})"><input class="grow ${x.d?'done':''}" aria-label="Item" value="${esc(x.t)}" oninput="tx('${p}',${i},this.value)"><button class="x" aria-label="Delete item" onclick="dl('${p}',${i})">✕</button></div>`).join('')+`<div class="row"><input id="${id}" class="grow" placeholder="Add item…" enterkeyhint="done" onkeydown="if(event.key==='Enter')ad('${p}','${id}')"><button onclick="ad('${p}','${id}')">Add</button></div>`}
+
+/* photos and videos. Drive mode keeps files in the person's Drive; local mode keeps them on this phone */
+function plus(label,handler){return `<label class="plus" aria-label="${label}" title="${label}">+<input class="sr" type="file" accept="image/*,video/*" multiple onchange="${handler}"></label>`}
+function srcAttr(src){return src.startsWith('drive:')?` data-ref="${src.slice(6)}"`:` src="${src}"`}
+function mediaH(arr,pre){return arr.map((s,j)=>{const v=s[0]==='v';const src=s.slice(2);
+ return `<div class="mw">${v?`<video${srcAttr(src)} controls playsinline></video>`:`<img${srcAttr(src)} alt="">`}<button class="x" aria-label="Remove" onclick="${pre}${j})">✕</button></div>`}).join('')}
+async function addMedia(arr,inp){let warn='';for(const f of [...inp.files]){const isV=f.type.startsWith('video');
+ try{
+  if(mode==='drive'&&token){
+   if(f.size>50e6){warn=`"${f.name}" is too large. Videos can be up to 50 MB.`;continue}
+   const blob=isV?f:await (await fetch(await shrink(f))).blob();
+   const id=await createFile('media-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),isV?(f.type||'video/mp4'):'image/jpeg',blob);
+   mediaCache.set(id,URL.createObjectURL(blob));
+   arr.push((isV?'v:':'i:')+'drive:'+id);
+  }else{
+   if(isV&&f.size>1.5e6){warn=`"${f.name}" is too large for this phone. Use a clip under 1.5 MB.`;continue}
+   arr.push((isV?'v:':'i:')+(isV?await readD(f):await shrink(f)));
+  }
+ }catch(e){warn=`Could not save "${f.name}". ${mode==='drive'?'Check your connection and reconnect Drive.':''}`}}
+ inp.value='';save();render();if(warn)toast(warn)}
+function shrink(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,900/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.75))};im.src=r.result};r.readAsDataURL(f)})}
+function readD(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f)})}
+
+/* day content */
+const hl=(k,v)=>{dayObj(k).hl=v;save()};
+const dup=(k,inp)=>addMedia(dayObj(k).media,inp);
+const drm=(k,j)=>{dayObj(k).media.splice(j,1);save();render()};
+const odt=(k,o)=>{o?openDays.add(k):openDays.delete(k)};
+function dayBody(m,d){const k=dk(m,d),x=dayObj(k);
+ return `<div class="row between"><span class="lbl" style="margin:0">Photos &amp; videos</span>${plus(`Add photo or video for ${MN[m-1]} ${d}`,`dup('${k}',this)`)}</div>
+<div class="media">${mediaH(x.media,`drm('${k}',`)}</div>
+<span class="lbl">Highlight of the day</span><textarea aria-label="Highlight of the day" oninput="hl('${k}',this.value)" placeholder="The best part of today…">${esc(x.hl)}</textarea>
+<span class="lbl">To-do</span>${listH('d|'+k)}`}
+
+/* trackers */
+const TR=id=>S.trackers.find(t=>t.id===id);
+const tc=(id,k)=>{const t=TR(id);t.data[k]=!t.data[k];buzz();save();render()};
+const tmood=(id,k)=>{const t=TR(id);const c=MOOD.indexOf(t.data[k]||'');t.data[k]=MOOD[(c+1)%MOOD.length];buzz();save();render()};
+const tn=(id,k,v)=>{TR(id).data[k]=v===''?'':+v;save()};
+const tdel=id=>{S.trackers=S.trackers.filter(t=>t.id!==id);save();render()};
+const tadd=()=>{const v=$('#tnew').value.trim();if(!v)return;S.trackers.push({id:'c'+Date.now(),name:v,kind:$('#tkind').value,data:{},custom:true});save();focusId='tnew';render()};
+function trackerControl(t,k){const v=t.data[k];
+ if(t.kind==='num')return `<input class="tnum" type="number" inputmode="numeric" aria-label="${esc(t.name)}" value="${v??''}" oninput="tn('${t.id}','${k}',this.value)">`;
+ if(t.kind==='mood')return `<button class="mini" aria-label="Mood" onclick="tmood('${t.id}','${k}')">${v||'Set mood'}</button>`;
+ return `<button class="tick ${v?'on':''}" aria-label="${esc(t.name)}" onclick="tc('${t.id}','${k}')">${v?'✓':''}</button>`}
+
+/* carry tomorrow's to-dos into their day */
+const ordK=k=>{const p=k.split('-');return +p[1]*32+ +p[2]};
+function carry(){const t=today();const T=ordK(t.k);let ch=false;for(const k of Object.keys(S.tmr)){if(ordK(k)<=T){const a=S.tmr[k];if(a.length)dayObj(k).todo.push(...a.map(x=>({t:x.t,d:false})));delete S.tmr[k];ch=true}}if(ch)save()}
+
+/* screens */
+function todayH(){const t=today();
+ const wd=new Date(2027,t.m-1,t.d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+ const trk=S.trackers.map(tr=>`<div class="trow"><span>${esc(tr.name)}</span>${trackerControl(tr,t.k)}</div>`).join('');
+ return `<section class="today"><p class="tl">${t.lbl}</p><h2>${wd}</h2>${dayBody(t.m,t.d)}<h3>Trackers</h3><div class="tlist">${trk}</div><button class="link" onclick="go('trk')">Open all trackers ›</button></section>`}
+function greet(){const h=new Date().getHours();return h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
+function home(){
+ const row=pages.map(p=>`<button class="ic" aria-label="${p[1]}" onclick="go('${p[0]}')"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true">${ICN[p[2]]}</svg></span><span>${p[3]}</span></button>`).join('');
+ return `<div class="hero"><div class="gr">${greet()}</div><h1>2027 Planner</h1><p>${mode==='drive'?'Your year, saved in your own Google Drive.':'Your year, saved on this phone.'}</p></div><div class="icons">${row}</div>${todayH()}`}
+function signinView(){
+ return `<div class="hero"><div class="gr">Welcome</div><h1>2027 Planner</h1><p>Sign in to keep your planner in your own Google Drive, so it's there on every device.</p></div>
+<div class="card"><button class="big" onclick="connect(false)">Sign in with Google</button><button class="big ghost" onclick="useLocal()">Use on this phone only</button>${CLIENT_ID.startsWith('PASTE')?'<p class="mut" style="margin:12px 0 0">Setup needed: the Google Client ID has not been added to this file yet.</p>':''}</div>`}
+function useLocal(){mode='local';localStorage.setItem('pl_mode','local');view='home';setSt('Saved on this phone');render()}
+function tomorrowPage(){const t=today();const nd=new Date(2027,t.m-1,t.d+1);const k=dk(nd.getMonth()+1,nd.getDate());const wd=nd.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});return `<h2>Tomorrow's To-Do</h2><p class="mut">Add anything for ${wd}. It moves into that day's to-do list automatically.</p><div class="card">${listH('tmr|'+k)}</div>`}
+function prog(m){const M=S.months[m];if(!M||!M.todo.length)return'';return M.todo.filter(x=>x.d).length+' of '+M.todo.length+' done'}
+function monthsPage(){return `<h2>Months</h2><p class="mut">Tap a month to open its page.</p><div class="months">${MN.map((n,i)=>`<button class="mo" onclick="go('month',${i+1})"><b>${n}</b><span>${prog(i+1)||'Open page'}</span></button>`).join('')}</div>`}
+function spendPage(){const rows=MN.map((n,i)=>{const M=S.months[i+1];return {m:i+1,n,tot:M?M.spend.reduce((s,x)=>s+(+x.a||0),0):0}});const yr=rows.reduce((s,r)=>s+r.tot,0);const max=Math.max(1,...rows.map(r=>r.tot));return `<h2>Spend Tracker</h2><p class="mut">Each month's total. Tap a month to see or add its items.</p><div class="card ysum"><span class="mut">Year total</span><b>${yr.toFixed(2)}</b></div>${rows.map(r=>`<button class="srow" aria-label="${r.n} ${r.tot.toFixed(2)}" onclick="go('month',${r.m})"><span class="sm">${r.n.slice(0,3)}</span><span class="sbar"><span style="width:${(r.tot/max*100).toFixed(1)}%"></span></span><span class="sv2">${r.tot.toFixed(2)}</span></button>`).join('')}`}
+function bingo(){
+ const d=S.bingo.map(x=>x.d);const R=[];
+ for(let r=0;r<5;r++)R.push([0,1,2,3,4].map(c=>r*5+c));
+ for(let c=0;c<5;c++)R.push([0,1,2,3,4].map(r=>r*5+c));
+ R.push([0,6,12,18,24],[4,8,12,16,20]);
+ const lines=R.filter(l=>l.every(i=>d[i])).length;
+ return `<h2>Year Bingo</h2><p class="mut">Write in each square, then tap the button when it's done. Full lines: <b>${lines}</b></p><div class="bingo">${S.bingo.map((x,i)=>`<div class="cell ${x.d?'done':''}"><textarea aria-label="Square ${i+1}" oninput="bset(${i},this.value)">${esc(x.t)}</textarea><button onclick="bt(${i})" aria-label="Mark square ${i+1} done">${x.d?'✓':'Done'}</button></div>`).join('')}</div>`}
+const bset=(i,v)=>{S.bingo[i].t=v;save()};
+const bt=i=>{S.bingo[i].d=!S.bingo[i].d;buzz();save();render()};
+function alpha(){return `<h2>Alphabet Challenge</h2><p class="mut">One place, food, person or experience for each letter.</p><div class="grid26">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l=>`<div class="ab"><b>${l}</b><input aria-label="${l}" value="${esc(S.alpha[l]||'')}" oninput="aset('${l}',this.value)"></div>`).join('')}</div>`}
+const aset=(l,v)=>{S.alpha[l]=v;save()};
+function genres(){return `<h2>Movie Genre Challenge</h2><p class="mut">Watch one movie from each genre and write its title.</p><div class="card">${S.genres.map((g,i)=>`<div class="row"><input type="checkbox" ${g.d?'checked':''} aria-label="Watched" onchange="gt(${i})"><b style="width:100px;flex:none;font-weight:500">${esc(g.n)}</b><input class="grow" aria-label="${esc(g.n)} movie" value="${esc(g.t)}" oninput="gx(${i},this.value)"></div>`).join('')}<div class="row"><input id="ing" class="grow" placeholder="Add a genre…" enterkeyhint="done" onkeydown="if(event.key==='Enter')ga()"><button onclick="ga()">Add</button></div></div>`}
+const gt=i=>{S.genres[i].d=!S.genres[i].d;buzz();save();render()};
+const gx=(i,v)=>{S.genres[i].t=v;save()};
+const ga=()=>{const v=$('#ing').value.trim();if(!v)return;S.genres.push({n:v,t:'',d:false});save();focusId='ing';render()};
+function bucket(){return `<h2>Bucket List</h2><p class="mut">Things to do before the year ends.</p><div class="card">${listH('bucket')}</div>`}
+const mm=m=>S.memories[m]||(S.memories[m]={t:'',media:[]});
+const mset=(m,v)=>{mm(m).t=v;save()};
+const mrm=(m,j)=>{mm(m).media.splice(j,1);save();render()};
+const mup=(m,inp)=>addMedia(mm(m).media,inp);
+function mem(){return `<h2>Favorite Memory of Each Month</h2><p class="mut">Write it, then add photos or short videos with the + button.</p>${MN.map((n,i)=>{const m=i+1,x=mm(m);return `<div class="card"><div class="row between"><h3 style="margin:0">${n}</h3>${plus(`Add photo or video for ${n}`,`mup(${m},this)`)}</div><textarea aria-label="${n} memory" oninput="mset(${m},this.value)" placeholder="Your favorite memory from ${n}…">${esc(x.t)}</textarea><div class="media">${mediaH(x.media,`mrm(${m},`)}</div></div>`}).join('')}`}
+function trackers(){
+ const N=new Date(2027,tm,0).getDate();
+ return `<h2>Trackers &amp; Keep</h2><p class="mut">Tap a day to mark it. Changes also show on the home page.</p><div class="row"><select aria-label="Month" onchange="tm=+this.value;render()">${MN.map((n,i)=>`<option value="${i+1}" ${i+1==tm?'selected':''}>${n}</option>`).join('')}</select></div>${S.trackers.map(t=>{let c='';for(let d=1;d<=N;d++){const k=dk(tm,d),v=t.data[k];
+  if(t.kind==='num')c+=`<label class="dc"><small>${d}</small><input type="number" inputmode="numeric" aria-label="${esc(t.name)} day ${d}" value="${v??''}" oninput="tn('${t.id}','${k}',this.value)"></label>`;
+  else if(t.kind==='mood')c+=`<button class="dc" aria-label="Mood day ${d}" onclick="tmood('${t.id}','${k}')"><small>${d}</small>${v||'·'}</button>`;
+  else c+=`<button class="dc ${v?'on':''}" aria-label="${esc(t.name)} day ${d}" onclick="tc('${t.id}','${k}')"><small>${d}</small>${v?'✓':''}</button>`}
+  return `<div class="card"><div class="row"><b class="grow" style="font:600 18px var(--disp)">${esc(t.name)}</b>${t.custom?`<button class="x" aria-label="Delete tracker" onclick="tdel('${t.id}')">✕</button>`:''}</div><div class="days">${c}</div></div>`}).join('')}
+ <div class="card"><div class="row"><input id="tnew" class="grow" placeholder="New tracker, e.g. Reading"></div><div class="row"><select id="tkind" class="grow" aria-label="Tracker type"><option value="check">Tick each day</option><option value="num">Enter a number</option></select><button onclick="tadd()">Add</button></div></div>`}
+function dayRow(m,d){const k=dk(m,d),x=dayObj(k);
+ const dn=x.todo.filter(t=>t.d).length;
+ const parts=[x.hl,x.todo.length?dn+' of '+x.todo.length+' to-dos':''].filter(Boolean);
+ const wd=new Date(2027,m-1,d).toLocaleDateString('en-US',{weekday:'short'});
+ return `<details class="dr" ${openDays.has(k)?'open':''} ontoggle="odt('${k}',this.open)"><summary><span class="dn">${d}</span><span class="dw">${wd}</span><span class="dsum ${parts.length?'':'none'}">${esc(parts.join(' · '))||'Add highlight or to-do'}</span>${x.media.length?`<span class="dcount">${x.media.length} 📷</span>`:''}</summary><div class="dbody">${dayBody(m,d)}</div></details>`}
+const spt=(m,i,v)=>{S.months[m].spend[i].t=v;save()};
+const spv=(m,i,v)=>{S.months[m].spend[i].a=v;save();render()};
+const spd=(m,i)=>{S.months[m].spend.splice(i,1);save();render()};
+const spa=m=>{const n=$('#sn'+m).value.trim(),a=$('#sa'+m).value;if(!n&&!a)return;S.months[m].spend.push({t:n,a:a||0});save();focusId='sn'+m;render()};
+function month(m){
+ const M=S.months[m]||(S.months[m]={spend:[],todo:[]});
+ const first=new Date(2027,m-1,1).getDay(),N=new Date(2027,m,0).getDate();
+ let c='';for(let i=0;i<first;i++)c+='<span></span>';
+ for(let d=1;d<=N;d++){const x=S.days[dk(m,d)];const has=x&&(x.hl||(x.todo&&x.todo.length)||(x.media&&x.media.length));const pic=x&&x.media&&x.media.find(s=>s[0]==='i');c+=`<button class="dd ${has?'has':''} ${pic?'ph':''}" aria-label="Open ${MN[m-1]} ${d}" onclick="go('day',${m},${d})">${pic?`<img${srcAttr(pic.slice(2))} alt="">`:''}<span class="dnum">${d}</span></button>`}
+ let days='';for(let d=1;d<=N;d++)days+=dayRow(m,d);
+ const tot=M.spend.reduce((s,x)=>s+(+x.a||0),0);
+ return `<div class="mh"><button class="arr" aria-label="Previous month" ${m<2?'disabled':''} onclick="go('month',${m-1})">‹</button><h2>${MN[m-1]}</h2><button class="arr" aria-label="Next month" ${m>11?'disabled':''} onclick="go('month',${m+1})">›</button></div>
+<p class="mut">Tap a date to open its page, or expand it below.</p><div class="cal">${DN.map(d=>`<b>${d}</b>`).join('')}${c}</div>
+<h3>Daily Highlights &amp; To-Dos</h3>${days}
+<h3>Monthly Spend</h3><div class="card">${M.spend.map((x,i)=>`<div class="row"><input class="grow" aria-label="Item" value="${esc(x.t)}" oninput="spt(${m},${i},this.value)"><input class="amt" type="number" inputmode="decimal" aria-label="Amount" value="${x.a}" onchange="spv(${m},${i},this.value)"><button class="x" aria-label="Delete spend" onclick="spd(${m},${i})">✕</button></div>`).join('')}<div class="row"><input id="sn${m}" class="grow" placeholder="Item"><input id="sa${m}" class="amt" type="number" inputmode="decimal" placeholder="0"><button onclick="spa(${m})">Add</button></div><p class="tot">Total <b>${tot.toFixed(2)}</b></p></div>
+<h3>Monthly To-Do</h3><div class="card">${listH('m|'+m)}</div>`}
+function day(m,d){
+ const wd=new Date(2027,m-1,d).toLocaleDateString('en-US',{weekday:'long'});
+ return `<h2>${wd}, ${d} ${MN[m-1]}</h2><p class="mut">Add the day's picture, highlight and to-dos.</p><div class="card">${dayBody(m,d)}</div>`}
+
+/* navigation and render */
+const V={home,bingo,bucket,alpha,genres,mem,trk:trackers,month,day,tmr:tomorrowPage,months:monthsPage,spend:spendPage};
+function go(v,a,b){view=v;A=a;B=b;anim=true;scrollTo(0,0);render()}
+function endSplash(){if(!splash)return;splash=false;clearTimeout(splashT);view=mode===''?'signin':'home';render()}
+const splashT=setTimeout(endSplash,4000);
+function render(){
+ if(splash){$('#app').innerHTML=`<main class="splash" onclick="endSplash()"><img class="vb" src="${VB}" alt="Vision board 2027"><p class="tap">Tap to continue</p></main>`;return}
+ if(view==='signin'){$('#app').innerHTML='<main>'+signinView()+'</main>';return}
+ carry();
+ let back='<span></span>';
+ if(view==='day')back=`<button class="back" onclick="go('month',${A})">‹ ${MN[A-1]}</button>`;
+ else if(view!=='home')back='<button class="back" onclick="go(\'home\')">‹ Home</button>';
+ const right=(mode!=='drive'||needAuth)?`<button class="rc" onclick="${mode==='drive'?'connect(false)':'connect(false)'}">${mode==='drive'?'Reconnect Drive':'Connect Drive'}</button>`:`<span class="sv" id="st">${st}</span>`;
+ $('#app').innerHTML=`<main class="${anim?'enter':''}"><div class="bar">${back}${right}</div>`+V[view](A,B)+'</main>';
+ anim=false;
+ if(focusId){const f=$('#'+focusId);if(f)f.focus();focusId=null}
+ hydrate();
+}
+render();
+</script>
+</body>
+</html>
