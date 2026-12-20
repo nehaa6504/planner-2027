@@ -141,7 +141,7 @@ main.splash{max-width:none;padding:0;min-height:100vh;min-height:100dvh;position
 const CLIENT_ID='711424254557-pgoafrda1k3op3nam8vlrk5ppsp8kr0m.apps.googleusercontent.com';
 const VB='vision-board-2027.jpeg';
 /* ================================================================= */
-const SCOPE='https://www.googleapis.com/auth/drive.appdata';
+const SCOPE='https://www.googleapis.com/auth/drive.file';
 const G='https://www.googleapis.com';
 const $=s=>document.querySelector(s);
 const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -177,8 +177,8 @@ function queuePush(){if(mode!=='drive')return;clearTimeout(pq);pq=setTimeout(pus
 
 /* ---------- Google Drive ---------- */
 async function gf(url,opt={}){const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+token,...(opt.headers||{})}});if(r.status===401){token=null;throw new Error('auth')}if(!r.ok)throw new Error('http '+r.status);return r}
-async function findFile(name){const q=encodeURIComponent(`name='${name}' and trashed=false`);const r=await gf(`${G}/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`);const j=await r.json();return j.files&&j.files[0]?j.files[0].id:null}
-async function createFile(name,mime,blob){const b='pl'+Date.now()+Math.random().toString(36).slice(2,6);const meta=JSON.stringify({name,parents:['appDataFolder']});
+async function findFile(name){const q=encodeURIComponent(`name='${name}' and trashed=false`);const r=await gf(`${G}/drive/v3/files?q=${q}&fields=files(id,name)`);const j=await r.json();return j.files&&j.files[0]?j.files[0].id:null}
+async function createFile(name,mime,blob){const b='pl'+Date.now()+Math.random().toString(36).slice(2,6);const meta=JSON.stringify({name});
  const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`,blob,`\r\n--${b}--`]);
  const r=await gf(`${G}/upload/drive/v3/files?uploadType=multipart&fields=id`,{method:'POST',headers:{'Content-Type':`multipart/related; boundary=${b}`},body});return (await r.json()).id}
 async function updateFile(id,mime,blob){await gf(`${G}/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':mime},body:blob})}
