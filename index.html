@@ -193,20 +193,25 @@ function save(){S.updated=Date.now();try{localStorage.setItem('planner2027',JSON
 function queuePush(){if(mode!=='drive')return;clearTimeout(pq);pq=setTimeout(pushNow,1500)}
 
 /* ---------- Google Drive ---------- */
-async function gf(url,opt={}){const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+token,...(opt.headers||{})}});if(r.status===401){token=null;throw new Error('auth')}if(!r.ok)throw new Error('http '+r.status);return r}
+let texp=0;
+function saveTok(tok,secs){token=tok;texp=Date.now()+(secs||3600)*1000;localStorage.setItem('pl_token',JSON.stringify({tok,texp}))}
+function loadTok(){try{const t=JSON.parse(localStorage.getItem('pl_token'));if(t&&t.texp>Date.now()+60000){token=t.tok;texp=t.texp;return true}}catch(e){}return false}
+function clearTok(){token=null;texp=0;localStorage.removeItem('pl_token')}
+const tokenValid=()=>!!token&&texp>Date.now()+60000;
+async function gf(url,opt={}){const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+token,...(opt.headers||{})}});if(r.status===401){clearTok();throw new Error('auth')}if(!r.ok)throw new Error('http '+r.status);return r}
 async function findFile(name){const q=encodeURIComponent(`name='${name}' and trashed=false`);const r=await gf(`${G}/drive/v3/files?q=${q}&fields=files(id,name)`);const j=await r.json();return j.files&&j.files[0]?j.files[0].id:null}
 async function createFile(name,mime,blob){const b='pl'+Date.now()+Math.random().toString(36).slice(2,6);const meta=JSON.stringify({name});
  const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`,blob,`\r\n--${b}--`]);
  const r=await gf(`${G}/upload/drive/v3/files?uploadType=multipart&fields=id`,{method:'POST',headers:{'Content-Type':`multipart/related; boundary=${b}`},body});return (await r.json()).id}
 async function updateFile(id,mime,blob){await gf(`${G}/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':mime},body:blob})}
 async function readFile(id){const r=await gf(`${G}/drive/v3/files/${id}?alt=media`);return r.blob()}
-function connect(silent){if(!tokenClient){toast('Google sign-in is still loading. Try again in a moment.');return}needAuth=false;setSt('Connecting…');tokenClient.requestAccessToken({prompt:silent?'none':''})}
+function connect(silent){if(!tokenClient){if(!silent)toast('Google sign-in is still loading. Try again in a moment.');return}needAuth=false;setSt(silent?'Reconnecting…':'Connecting…');tokenClient.requestAccessToken({prompt:silent?'none':''})}
 function initAuth(){
  if(!(window.google&&google.accounts&&google.accounts.oauth2)){setTimeout(initAuth,300);return}
  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
-  callback:r=>{if(r.error){needAuth=true;render();return}token=r.access_token;needAuth=false;onConnected()},
+  callback:r=>{if(r.error){needAuth=true;setSt('Saved on this phone');render();return}saveTok(r.access_token,r.expires_in);needAuth=false;onConnected()},
   error_callback:()=>{needAuth=true;setSt('Saved on this phone');render()}});
- if(mode==='drive')connect(true);
+ if(mode==='drive'){if(loadTok())onConnected();else connect(true)}
 }
 async function onConnected(){mode='drive';localStorage.setItem('pl_mode','drive');if(view==='signin')view='home';await pullNow();render()}
 async function pullNow(){if(!token)return;try{
@@ -216,16 +221,17 @@ async function pullNow(){if(!token)return;try{
   if((j.updated||0)>(S.updated||0)){S=Object.assign(fresh(),j);localStorage.setItem('planner2027',JSON.stringify(S));render()}
   else if((S.updated||0)>(j.updated||0))queuePush();
   setSt('Synced to Google Drive');
- }catch(e){if(e.message==='auth'){needAuth=true;render()}else setSt('Saved on this phone')}}
+ }catch(e){if(e.message==='auth'){needAuth=true;render();connect(true)}else setSt('Saved on this phone')}}
 async function pushNow(){if(!token||mode!=='drive')return;setSt('Syncing…');try{
   const blob=new Blob([JSON.stringify(S)],{type:'application/json'});
   if(!fileId){fileId=await createFile('planner.json','application/json',blob);localStorage.setItem('pl_fid',fileId)}
   else await updateFile(fileId,'application/json',blob);
   setSt('Synced to Google Drive');
- }catch(e){if(e.message==='auth'){needAuth=true;render()}else setSt('Saved on this phone')}}
+ }catch(e){if(e.message==='auth'){needAuth=true;render();connect(true)}else setSt('Saved on this phone')}}
 function srcFor(id){if(mediaCache.has(id))return Promise.resolve(mediaCache.get(id));return readFile(id).then(b=>{const u=URL.createObjectURL(b);mediaCache.set(id,u);return u})}
 function hydrate(){if(!token)return;document.querySelectorAll('[data-ref]').forEach(el=>{if(el.dataset.done)return;el.dataset.done='1';srcFor(el.dataset.ref).then(u=>{el.src=u}).catch(()=>{el.dataset.done=''})})}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='drive'){if(token)pullNow();else connect(true)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='drive'){if(tokenValid())pullNow();else connect(true)}});
+function signOut(){try{if(token&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(token,()=>{})}catch(e){}clearTok();mode='local';localStorage.setItem('pl_mode','local');needAuth=false;setSt('Saved on this phone');render();toast('Signed out. Your entries stay on this phone.')}
 window.addEventListener('load',initAuth);
 
 /* ---------- helpers ---------- */
@@ -311,8 +317,10 @@ function carry(){const t=today();const T=ordK(t.k);let ch=false;for(const k of O
 /* ---------- budget numbers ---------- */
 const budgetOf=m=>{const M=S.months[m];if(!M)return 0;if(M.budget!==undefined)return +M.budget||0;return +M.income||0};
 const spentOf=m=>{const M=S.months[m];return M?M.spend.reduce((s,x)=>s+(+x.a||0),0):0};
+const goalOf=m=>{const M=S.months[m];return M&&M.goal?(+M.goal||0):0};
 const cls=v=>v<0?'neg':'pos';
 function setBudget(m,v){monthObj(m).budget=v===''?0:+v;save();render()}
+function setGoal(m,v){monthObj(m).goal=v===''?0:+v;save();render()}
 function mOpenSet(m,o){mOpen.set(m,o)}
 const spt=(m,i,v)=>{monthObj(m).spend[i].t=v;save()};
 const spv=(m,i,v)=>{monthObj(m).spend[i].a=v;save();render()};
@@ -333,18 +341,14 @@ function signinView(){
 <div class="card"><button class="big" onclick="connect(false)">Sign in with Google</button><button class="big ghost" onclick="useLocal()">Use on this phone only</button></div>`}
 function useLocal(){mode='local';localStorage.setItem('pl_mode','local');view='home';setSt('Saved on this phone');render()}
 function settingsPage(){
+ const conn=mode==='drive'?`<p class="mut" style="margin:4px 0 0">Signed in with Google. Your entries save to your Google Drive.</p><button class="big ghost" onclick="signOut()">Sign out of Google</button>`:`<p class="mut" style="margin:4px 0 0">Saved on this phone only.</p><button class="big" onclick="connect(false)">Sign in with Google</button>`;
  return `<h2>Settings</h2><p class="mut">Choose the picture that opens first when you start the app. Your choice is saved to your own planner.</p>
 <div class="card"><div class="row between"><div><b>Opening photo</b><div class="mut" style="margin:2px 0 0">${S.opening?'Your own photo':'Default vision board'}</div></div>${plus('Choose opening photo','setOpen(this)')}</div>
 <div class="op"><img${srcAttr(S.opening||VB)} alt="Opening photo preview"></div>
 ${S.opening?'<button class="big ghost" onclick="resetOpen()">Use the default vision board</button>':''}</div>
-<div class="card"><b>Connection</b><p class="mut" style="margin:4px 0 0">${mode==='drive'?'Saved to your Google Drive.':'Saved on this phone only.'}</p>${mode==='drive'?'':'<button class="big" onclick="connect(false)">Connect Google Drive</button>'}</div>`}
-function tomorrowPage(){const t=today();const nd=new Date(2027,t.m-1,t.d+1);const k=dk(nd.getMonth()+1,nd.getDate());const wd=nd.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});return `<h2>Tomorrow's To-Do</h2><p class="mut">Add anything for ${wd}. It moves into that day's to-do list automatically.</p><div class="card">${listH('tmr|'+k)}</div>`}
-function prog(m){const M=S.months[m];if(!M||!M.todo.length)return'';return M.todo.filter(x=>x.d).length+' of '+M.todo.length+' done'}
-function monthsPage(){return `<h2>Months</h2><p class="mut">Tap a month to open its page.</p><div class="months">${MN.map((n,i)=>`<button class="mo" onclick="go('month',${i+1})"><b>${n}</b><span>${prog(i+1)||'Open page'}</span></button>`).join('')}</div>`}
+<div class="card"><b>Google account</b>${conn}</div>`}
 
-/* budget and savings: one card per month */
-const goalOf=m=>{const M=S.months[m];return M&&M.goal?(+M.goal||0):0};
-function setGoal(m,v){monthObj(m).goal=v===''?0:+v;save();render()}
+/* ---------- budget and savings: one card per month ---------- */
 function monthBudgetCard(r){
  const open=mOpen.has(r.m)?mOpen.get(r.m):r.st==='cur';
  const chip=r.st==='closed'?'<span class="chip closed">Closed</span>':r.st==='cur'?'<span class="chip cur">This month</span>':'<span class="chip">Upcoming</span>';
@@ -380,7 +384,10 @@ function spendPage(){
  return `<h2>Budget &amp; Savings</h2><p class="mut">Each month has its own budget and savings goal. Look at what you kept each month, not only what you spent.</p>
 <div class="card"><h3 style="margin:0 0 6px">Your year at a glance</h3>${chart}${legend}
 <p class="mut" style="margin:10px 0 0">Saved so far: <b class="pos">${kept.toFixed(2)}</b> · Savings goals met: <b>${hit}</b></p></div>
-${rows.map(monthBudgetCard).join('')}`}function bingo(){
+${rows.map(monthBudgetCard).join('')}`}
+
+/* ---------- bingo, challenges, memories ---------- */
+function bingo(){
  const d=S.bingo.map(x=>x.d);const R=[];
  for(let r=0;r<5;r++)R.push([0,1,2,3,4].map(c=>r*5+c));
  for(let c=0;c<5;c++)R.push([0,1,2,3,4].map(r=>r*5+c));
@@ -401,6 +408,8 @@ const mset=(m,v)=>{mm(m).t=v;save()};
 const mrm=(m,j)=>{mm(m).media.splice(j,1);save();render()};
 const mup=(m,inp)=>addMedia(mm(m).media,inp);
 function mem(){return `<h2>Favorite Memory of Each Month</h2><p class="mut">Write it, then add photos or short videos with the + button.</p>${MN.map((n,i)=>{const m=i+1,x=mm(m);return `<div class="card"><div class="row between"><h3 style="margin:0">${n}</h3>${plus(`Add photo or video for ${n}`,`mup(${m},this)`)}</div><textarea aria-label="${n} memory" oninput="mset(${m},this.value)" placeholder="Your favorite memory from ${n}…">${esc(x.t)}</textarea><div class="media">${mediaH(x.media,`mrm(${m},`)}</div></div>`}).join('')}`}
+
+/* ---------- trackers page ---------- */
 function trackers(){
  const N=new Date(2027,tm,0).getDate();
  const cards=S.trackers.map((t,i)=>{let c='';for(let d=1;d<=N;d++){const k=dk(tm,d),v=t.data[k];
@@ -411,6 +420,8 @@ function trackers(){
  return `<h2>Trackers &amp; Keep</h2><p class="mut">Add, remove or reorder trackers to suit you. Tap a day to mark it.</p><div class="row"><select aria-label="Month" onchange="tm=+this.value;render()">${MN.map((n,i)=>`<option value="${i+1}" ${i+1==tm?'selected':''}>${n}</option>`).join('')}</select></div>${cards}
  <div class="card"><div class="row"><input id="tnew" class="grow" placeholder="New tracker, e.g. Reading"></div><div class="row"><select id="tkind" class="grow" aria-label="Tracker type"><option value="check">Tick each day</option><option value="num">Enter a number</option><option value="mood">Mood emoji</option></select><button onclick="tadd()">Add</button></div></div>
  <button class="big ghost" onclick="restoreTr()">Add back the default trackers</button>`}
+
+/* ---------- days and months ---------- */
 function dayRow(m,d){const k=dk(m,d),x=dayObj(k);
  const dn=x.todo.filter(t=>t.d).length;
  const parts=[x.hl,x.todo.length?dn+' of '+x.todo.length+' to-dos':''].filter(Boolean);
@@ -428,6 +439,9 @@ function month(m){
 function day(m,d){
  const wd=new Date(2027,m-1,d).toLocaleDateString('en-US',{weekday:'long'});
  return `<h2>${wd}, ${d} ${MN[m-1]}</h2><p class="mut">Add the day's picture, highlight and to-dos.</p><div class="card">${dayBody(m,d)}</div>`}
+function tomorrowPage(){const t=today();const nd=new Date(2027,t.m-1,t.d+1);const k=dk(nd.getMonth()+1,nd.getDate());const wd=nd.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});return `<h2>Tomorrow's To-Do</h2><p class="mut">Add anything for ${wd}. It moves into that day's to-do list automatically.</p><div class="card">${listH('tmr|'+k)}</div>`}
+function prog(m){const M=S.months[m];if(!M||!M.todo.length)return'';return M.todo.filter(x=>x.d).length+' of '+M.todo.length+' done'}
+function monthsPage(){return `<h2>Months</h2><p class="mut">Tap a month to open its page.</p><div class="months">${MN.map((n,i)=>`<button class="mo" onclick="go('month',${i+1})"><b>${n}</b><span>${prog(i+1)||'Open page'}</span></button>`).join('')}</div>`}
 
 /* ---------- navigation and render ---------- */
 const V={home,bingo,bucket,alpha,genres,mem,trk:trackers,month,day,tmr:tomorrowPage,months:monthsPage,spend:spendPage,set:settingsPage};
