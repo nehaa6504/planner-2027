@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="2027 Planner">
 <link rel="apple-touch-icon" href="icon.svg">
-<meta name="description" content="A 2027 planner with an opening photo, a home page with today's highlight, to-dos, photos and trackers, tomorrow's to-dos, yearly spend tracker, bingo, bucket list, challenges, favorite memories and month pages. Data syncs to your own Google Drive.">
+<meta name="description" content="A 2027 planner with an opening photo, a home page with today's highlight, to-dos, photos and trackers, tomorrow's to-dos, a monthly budget and savings tracker, bingo, bucket list, challenges, favorite memories and month pages. Data syncs to your own Google Drive.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
@@ -47,9 +47,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .between{justify-content:space-between}
 .grow{flex:1;min-width:0}
 .done{text-decoration:line-through;color:var(--mut)}
-.amt{width:104px;flex:none}
-.tot{text-align:right;margin:12px 0 0;font-size:16px}
-.tot b{font:600 20px var(--disp)}
+.amt{width:112px;flex:none}
 .plus{width:44px;height:44px;border-radius:50%;background:var(--acc);color:#fff;display:inline-flex;align-items:center;justify-content:center;font:300 32px/1 var(--body);cursor:pointer;flex:none;position:relative;transition:transform .12s ease}
 .plus:active{transform:scale(.92)}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
@@ -128,13 +126,25 @@ main.splash{max-width:none;padding:0;min-height:100vh;min-height:100dvh;position
 .dc small{font-size:11px;color:var(--mut);font-weight:400}
 .dc.on small{color:#fff}
 .dc input{width:100%;min-height:0;padding:2px;text-align:center;font-size:15px;border:0;background:transparent}
-.ysum{display:flex;justify-content:space-between;align-items:center}
-.ysum b{font:600 26px var(--disp)}
-.srow{display:flex;align-items:center;gap:10px;width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;min-height:56px;padding:10px 14px;margin:8px 0;font-weight:500}
-.sm{width:40px;text-align:left;flex:none}
-.sbar{flex:1;height:10px;background:var(--soft);border-radius:6px;overflow:hidden}
+.ysum2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.ysum2 span{font-size:13px}
+.ysum2 b{display:block;font:600 19px var(--disp);margin-top:4px}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.bcard summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+.bcard summary::-webkit-details-marker{display:none}
+.bname2{font:600 20px var(--disp)}
+.chip{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.chip.cur{background:var(--acc);color:#fff}
+.chip.closed{background:var(--ok);color:#fff}
+.bsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px;text-align:center}
+.bsum span{font-size:12px;color:var(--mut)}
+.bsum b{display:block;font:600 17px var(--body);margin-top:2px}
+.sbar{height:10px;background:var(--soft);border-radius:6px;overflow:hidden}
 .sbar span{display:block;height:100%;background:var(--acc);border-radius:6px}
-.sv2{min-width:76px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.foot{margin-top:12px;padding:10px 12px;background:var(--paper);border-radius:10px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.foot b{font:600 17px var(--body)}
+.pos{color:var(--ok);font-weight:600}
+.neg{color:var(--acc);font-weight:600}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:12px 14px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;font-size:15px;z-index:10}
 .toast.on{opacity:1}
 </style>
@@ -158,7 +168,7 @@ const pad=n=>String(n).padStart(2,'0');
 const dk=(m,d)=>`2027-${pad(m)}-${pad(d)}`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICN={bingo:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',bucket:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L8 5M3.5 12l1.5 1.5L8 11M3.5 18l1.5 1.5L8 17"/>',alpha:'<path d="M3 19l4.5-13L12 19M4.8 14h5.4"/><path d="M16 8h5M16 12h5M16 16h3"/>',film:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',pulse:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
-const pages=[['tmr','Tomorrow to-do','moon','Tomorrow'],['months','Months','cal','Month'],['spend','Spend tracker','wallet','Spend'],['bingo','Year bingo','bingo','Bingo'],['bucket','Bucket list','bucket','Bucket'],['alpha','Alphabet challenge','alpha','Alphabet'],['genres','Movie genres','film','Movies'],['mem','Favorite memories','heart','Memories'],['trk','Trackers & keep','pulse','Trackers'],['set','Settings','gear','Settings']];
+const pages=[['tmr','Tomorrow to-do','moon','Tomorrow'],['months','Months','cal','Month'],['spend','Budget & savings','wallet','Budget'],['bingo','Year bingo','bingo','Bingo'],['bucket','Bucket list','bucket','Bucket'],['alpha','Alphabet challenge','alpha','Alphabet'],['genres','Movie genres','film','Movies'],['mem','Favorite memories','heart','Memories'],['trk','Trackers & keep','pulse','Trackers'],['set','Settings','gear','Settings']];
 const DEF_TRK=()=>[
  {id:'mood',name:'Mood',kind:'mood',data:{}},
  {id:'period',name:'Period',kind:'check',data:{}},
@@ -224,11 +234,13 @@ const buzz=()=>{if(navigator.vibrate)navigator.vibrate(8)};
 function today(){const n=new Date();const m=n.getMonth()+1,d=n.getDate();return {m,d,k:dk(m,d),lbl:'Today · 2027'}}
 let tm=today().m,view='home',A=null,B=null,focusId=null,splash=true,anim=false;
 const openDays=new Set();
+const mOpen=new Map();
 const dayObj=k=>{const x=S.days[k]||(S.days[k]={hl:'',todo:[],media:[]});if(!x.media)x.media=[];if(!x.todo)x.todo=[];return x};
 const tmrArr=k=>S.tmr[k]||(S.tmr[k]=[]);
+const monthObj=m=>S.months[m]||(S.months[m]={spend:[],todo:[],budget:0});
 const L=p=>{const a=p.split('|');
  if(a[0]==='bucket')return S.bucket;
- if(a[0]==='m'){const M=S.months[a[1]]||(S.months[a[1]]={spend:[],todo:[]});return M.todo}
+ if(a[0]==='m')return monthObj(a[1]).todo;
  if(a[0]==='tmr')return tmrArr(a[1]);
  return dayObj(a[1]).todo};
 const tg=(p,i)=>{const x=L(p)[i];x.d=!x.d;buzz();save();render()};
@@ -296,6 +308,17 @@ function trackerControl(t,k){const v=t.data[k];
 const ordK=k=>{const p=k.split('-');return +p[1]*32+ +p[2]};
 function carry(){const t=today();const T=ordK(t.k);let ch=false;for(const k of Object.keys(S.tmr)){if(ordK(k)<=T){const a=S.tmr[k];if(a.length)dayObj(k).todo.push(...a.map(x=>({t:x.t,d:false})));delete S.tmr[k];ch=true}}if(ch)save()}
 
+/* ---------- budget numbers ---------- */
+const budgetOf=m=>{const M=S.months[m];if(!M)return 0;if(M.budget!==undefined)return +M.budget||0;return +M.income||0};
+const spentOf=m=>{const M=S.months[m];return M?M.spend.reduce((s,x)=>s+(+x.a||0),0):0};
+const cls=v=>v<0?'neg':'pos';
+function setBudget(m,v){monthObj(m).budget=v===''?0:+v;save();render()}
+function mOpenSet(m,o){mOpen.set(m,o)}
+const spt=(m,i,v)=>{monthObj(m).spend[i].t=v;save()};
+const spv=(m,i,v)=>{monthObj(m).spend[i].a=v;save();render()};
+const spd=(m,i)=>{monthObj(m).spend.splice(i,1);save();render()};
+const spa=m=>{const n=$('#sn'+m).value.trim(),a=$('#sa'+m).value;if(!n&&!a)return;monthObj(m).spend.push({t:n,a:a||0});save();focusId='sn'+m;render()};
+
 /* ---------- screens ---------- */
 function todayH(){const t=today();
  const wd=new Date(2027,t.m-1,t.d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
@@ -318,8 +341,46 @@ ${S.opening?'<button class="big ghost" onclick="resetOpen()">Use the default vis
 function tomorrowPage(){const t=today();const nd=new Date(2027,t.m-1,t.d+1);const k=dk(nd.getMonth()+1,nd.getDate());const wd=nd.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});return `<h2>Tomorrow's To-Do</h2><p class="mut">Add anything for ${wd}. It moves into that day's to-do list automatically.</p><div class="card">${listH('tmr|'+k)}</div>`}
 function prog(m){const M=S.months[m];if(!M||!M.todo.length)return'';return M.todo.filter(x=>x.d).length+' of '+M.todo.length+' done'}
 function monthsPage(){return `<h2>Months</h2><p class="mut">Tap a month to open its page.</p><div class="months">${MN.map((n,i)=>`<button class="mo" onclick="go('month',${i+1})"><b>${n}</b><span>${prog(i+1)||'Open page'}</span></button>`).join('')}</div>`}
-function spendPage(){const rows=MN.map((n,i)=>{const M=S.months[i+1];return {m:i+1,n,tot:M?M.spend.reduce((s,x)=>s+(+x.a||0),0):0}});const yr=rows.reduce((s,r)=>s+r.tot,0);const max=Math.max(1,...rows.map(r=>r.tot));return `<h2>Spend Tracker</h2><p class="mut">Each month's total. Tap a month to see or add its items.</p><div class="card ysum"><span class="mut">Year total</span><b>${yr.toFixed(2)}</b></div>${rows.map(r=>`<button class="srow" aria-label="${r.n} ${r.tot.toFixed(2)}" onclick="go('month',${r.m})"><span class="sm">${r.n.slice(0,3)}</span><span class="sbar"><span style="width:${(r.tot/max*100).toFixed(1)}%"></span></span><span class="sv2">${r.tot.toFixed(2)}</span></button>`).join('')}`}
-function bingo(){
+
+/* budget and savings: one card per month */
+const goalOf=m=>{const M=S.months[m];return M&&M.goal?(+M.goal||0):0};
+function setGoal(m,v){monthObj(m).goal=v===''?0:+v;save();render()}
+function monthBudgetCard(r){
+ const open=mOpen.has(r.m)?mOpen.get(r.m):r.st==='cur';
+ const chip=r.st==='closed'?'<span class="chip closed">Closed</span>':r.st==='cur'?'<span class="chip cur">This month</span>':'<span class="chip">Upcoming</span>';
+ const sv=r.b-r.sp,g=goalOf(r.m);
+ const pct=r.b>0?Math.min(100,r.sp/r.b*100):0;
+ const goalTxt=g>0?(sv>=g?`Savings goal reached! ${sv.toFixed(2)} of ${g.toFixed(2)}`:`Saved ${sv.toFixed(2)} of your goal ${g.toFixed(2)}`):'Set a savings goal to track it.';
+ const items=monthObj(r.m).spend.map((x,i)=>`<div class="row"><input class="grow" aria-label="Item" value="${esc(x.t)}" oninput="spt(${r.m},${i},this.value)"><input class="amt" type="number" inputmode="decimal" aria-label="Amount" value="${x.a}" onchange="spv(${r.m},${i},this.value)"><button class="x" aria-label="Delete spend" onclick="spd(${r.m},${i})">✕</button></div>`).join('')||'<p class="empty">No spending yet.</p>';
+ const foot=r.st==='next'?'Starts next month':`${r.st==='closed'?'Saved this month':'Saving so far'}: <b class="${cls(sv)}">${sv.toFixed(2)}</b>`;
+ return `<details class="bcard" ${open?'open':''} ontoggle="mOpenSet(${r.m},this.open)"><summary><span class="bname2">${r.n}</span>${chip}</summary>
+<div class="row" style="margin-top:12px"><span class="grow">Budget</span><input class="amt" type="number" inputmode="decimal" aria-label="Budget for ${r.n}" value="${r.b||''}" onchange="setBudget(${r.m},this.value)"></div>
+<div class="row"><span class="grow">Savings goal</span><input class="amt" type="number" inputmode="decimal" aria-label="Savings goal for ${r.n}" value="${g||''}" onchange="setGoal(${r.m},this.value)"></div>
+<div class="bsum"><div><span>Budget</span><b>${r.b.toFixed(2)}</b></div><div><span>Spent</span><b>${r.sp.toFixed(2)}</b></div><div><span>Saved</span><b class="${cls(sv)}">${sv.toFixed(2)}</b></div></div>
+<div class="sbar"><span style="width:${pct.toFixed(1)}%"></span></div>
+<p class="mut" style="margin:8px 0 0">${goalTxt}</p>
+<span class="lbl" style="margin-top:14px">Spending</span>${items}
+<div class="row"><input id="sn${r.m}" class="grow" placeholder="What did you spend on?"><input id="sa${r.m}" class="amt" type="number" inputmode="decimal" placeholder="0"><button onclick="spa(${r.m})">Add</button></div>
+<div class="foot">${foot}</div></details>`}
+function spendPage(){
+ const cur=today().m;
+ const rows=MN.map((n,i)=>{const m=i+1,b=budgetOf(m),sp=spentOf(m);return {m,n,b,sp,sv:b-sp,g:goalOf(m),st:m<cur?'closed':m===cur?'cur':'next'}});
+ const past=rows.filter(r=>r.m<=cur);
+ const kept=past.reduce((s,r)=>s+(r.b>0?r.sv:0),0);
+ const hit=past.filter(r=>r.g>0&&r.sv>=r.g).length;
+ const plotB=rows.map(r=>r.b),plotS=rows.map(r=>r.sp),plotV=rows.map(r=>Math.max(0,r.sv));
+ const max=Math.max(1,...plotB,...plotS,...plotV);
+ const W=320,H=190,P=22,gx=(W-2*P)/11;
+ const X=i=>P+i*gx,Y=v=>H-28-(v/max)*(H-52);
+ const line=(arr,color,dash)=>`<polyline points="${arr.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" fill="none" style="stroke:${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"${dash?' stroke-dasharray="5 4"':''}/>`;
+ const now=(arr,color)=>`<circle cx="${X(cur-1).toFixed(1)}" cy="${Y(arr[cur-1]).toFixed(1)}" r="5" style="fill:${color}"/>`;
+ const labels=MN.map((n,i)=>`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="11" style="fill:var(--mut)">${n[0]}</text>`).join('');
+ const chart=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Budget, spent and saved by month"><line x1="${P}" x2="${W-P}" y1="${H-28}" y2="${H-28}" style="stroke:var(--line)"/>${line(plotB,'var(--mut)',true)}${line(plotS,'var(--acc)')}${line(plotV,'var(--ok)')}${now(plotS,'var(--acc)')}${now(plotV,'var(--ok)')}${labels}</svg>`;
+ const legend=`<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:4px"><span><i style="display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--mut)"></i>Budget</span><span><i style="display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--acc)"></i>Spent</span><span><i style="display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--ok)"></i>Saved</span></div>`;
+ return `<h2>Budget &amp; Savings</h2><p class="mut">Each month has its own budget and savings goal. Look at what you kept each month, not only what you spent.</p>
+<div class="card"><h3 style="margin:0 0 6px">Your year at a glance</h3>${chart}${legend}
+<p class="mut" style="margin:10px 0 0">Saved so far: <b class="pos">${kept.toFixed(2)}</b> · Savings goals met: <b>${hit}</b></p></div>
+${rows.map(monthBudgetCard).join('')}`}function bingo(){
  const d=S.bingo.map(x=>x.d);const R=[];
  for(let r=0;r<5;r++)R.push([0,1,2,3,4].map(c=>r*5+c));
  for(let c=0;c<5;c++)R.push([0,1,2,3,4].map(r=>r*5+c));
@@ -355,21 +416,14 @@ function dayRow(m,d){const k=dk(m,d),x=dayObj(k);
  const parts=[x.hl,x.todo.length?dn+' of '+x.todo.length+' to-dos':''].filter(Boolean);
  const wd=new Date(2027,m-1,d).toLocaleDateString('en-US',{weekday:'short'});
  return `<details class="dr" ${openDays.has(k)?'open':''} ontoggle="odt('${k}',this.open)"><summary><span class="dn">${d}</span><span class="dw">${wd}</span><span class="dsum ${parts.length?'':'none'}">${esc(parts.join(' · '))||'Add highlight or to-do'}</span>${x.media.length?`<span class="dcount">${x.media.length} 📷</span>`:''}</summary><div class="dbody">${dayBody(m,d)}</div></details>`}
-const spt=(m,i,v)=>{S.months[m].spend[i].t=v;save()};
-const spv=(m,i,v)=>{S.months[m].spend[i].a=v;save();render()};
-const spd=(m,i)=>{S.months[m].spend.splice(i,1);save();render()};
-const spa=m=>{const n=$('#sn'+m).value.trim(),a=$('#sa'+m).value;if(!n&&!a)return;S.months[m].spend.push({t:n,a:a||0});save();focusId='sn'+m;render()};
 function month(m){
- const M=S.months[m]||(S.months[m]={spend:[],todo:[]});
  const first=new Date(2027,m-1,1).getDay(),N=new Date(2027,m,0).getDate();
  let c='';for(let i=0;i<first;i++)c+='<span></span>';
  for(let d=1;d<=N;d++){const x=S.days[dk(m,d)];const has=x&&(x.hl||(x.todo&&x.todo.length)||(x.media&&x.media.length));const pic=x&&x.media&&x.media.find(s=>s[0]==='i');c+=`<button class="dd ${has?'has':''} ${pic?'ph':''}" aria-label="Open ${MN[m-1]} ${d}" onclick="go('day',${m},${d})">${pic?`<img${srcAttr(pic.slice(2))} alt="">`:''}<span class="dnum">${d}</span></button>`}
  let days='';for(let d=1;d<=N;d++)days+=dayRow(m,d);
- const tot=M.spend.reduce((s,x)=>s+(+x.a||0),0);
  return `<div class="mh"><button class="arr" aria-label="Previous month" ${m<2?'disabled':''} onclick="go('month',${m-1})">‹</button><h2>${MN[m-1]}</h2><button class="arr" aria-label="Next month" ${m>11?'disabled':''} onclick="go('month',${m+1})">›</button></div>
 <p class="mut">Tap a date to open its page, or expand it below.</p><div class="cal">${DN.map(d=>`<b>${d}</b>`).join('')}${c}</div>
 <h3>Daily Highlights &amp; To-Dos</h3>${days}
-<h3>Monthly Spend</h3><div class="card">${M.spend.map((x,i)=>`<div class="row"><input class="grow" aria-label="Item" value="${esc(x.t)}" oninput="spt(${m},${i},this.value)"><input class="amt" type="number" inputmode="decimal" aria-label="Amount" value="${x.a}" onchange="spv(${m},${i},this.value)"><button class="x" aria-label="Delete spend" onclick="spd(${m},${i})">✕</button></div>`).join('')}<div class="row"><input id="sn${m}" class="grow" placeholder="Item"><input id="sa${m}" class="amt" type="number" inputmode="decimal" placeholder="0"><button onclick="spa(${m})">Add</button></div><p class="tot">Total <b>${tot.toFixed(2)}</b></p></div>
 <h3>Monthly To-Do</h3><div class="card">${listH('m|'+m)}</div>`}
 function day(m,d){
  const wd=new Date(2027,m-1,d).toLocaleDateString('en-US',{weekday:'long'});
